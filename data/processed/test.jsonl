@@ -1,0 +1,6 @@
+{"instruction": "Create a linear flowchart: Start → Step 1 → Step 2 → End.", "mermaid": "flowchart TD\n    A([Start]) --> B[Step 1]\n    B --> C[Step 2]\n    C --> D([End])", "action": "generate"}
+{"instruction": "Construct a flowchart where Start transitions to End.", "mermaid": "flowchart TD\n    A([Start]) --> B([End])", "action": "generate"}
+{"instruction": "Create a two-step flow from Start to End using arrows.", "mermaid": "flowchart TD\n    A([Start]) --> B([End])", "action": "generate"}
+{"instruction": "Create a flowchart for user input: Start → Collect Info → Valid? → Save or Retry.", "mermaid": "flowchart TD\n    A([Start]) --> B[Collect Info]\n    B --> C{Valid?}\n    C --> D[Save]\n    C --> E[Retry]", "action": "generate"}
+{"instruction": "Design a chart from Start to Decision to Save and Retry.", "mermaid": "flowchart TD\n    A([Start]) --> B{Check}\n    B --> C[Save]\n    B --> D[Retry]", "action": "generate"}
+{"instruction": "Build a flow: Start, Step 1, Step 2, End.", "mermaid": "flowchart TD\n    A([Start]) --> B[Step 1]\n    B --> C[Step 2]\n    C --> D([End])", "action": "generate"}

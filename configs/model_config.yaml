@@ -1,0 +1,19 @@
+# LoRA fine-tuning settings for scripts/finetune_llm.py
+base_model: Qwen/Qwen2.5-0.5B-Instruct
+train_files:
+  - data/processed/train.jsonl
+  - data/synthetic/train.jsonl
+output_dir: outputs/lora-qwen2.5-0.5b
+
+lora:
+  r: 16
+  alpha: 32
+  dropout: 0.05
+  target_modules: [q_proj, k_proj, v_proj, o_proj]
+
+training:
+  epochs: 2
+  learning_rate: 2.0e-4
+  batch_size: 4
+  max_length: 384
+  seed: 42

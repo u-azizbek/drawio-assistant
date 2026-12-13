@@ -1,0 +1,9 @@
+services:
+  assistant:
+    build: .
+    ports:
+      - "8501:8501"
+    volumes:
+      - hf-cache:/root/.cache/huggingface   # keeps downloaded models between runs
+volumes:
+  hf-cache:
