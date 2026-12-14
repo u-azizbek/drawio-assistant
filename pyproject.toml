@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "drawio-assistant"
+version = "0.2.0"
+description = "Generate, edit and explain draw.io flowcharts from plain English."
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{ name = "Azizbek Urmonov" }]
+dependencies = []
+
+[project.optional-dependencies]
+ui = ["streamlit>=1.30"]
+llm = ["torch>=2.2", "transformers>=4.45", "peft>=0.13", "pyyaml"]
+dev = ["pytest>=7.4"]
+
+[project.scripts]
+drawio-assistant = "drawio_assistant.app:main"
+
+[tool.setuptools]
+packages = ["drawio_assistant"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

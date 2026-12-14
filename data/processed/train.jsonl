@@ -1,0 +1,39 @@
+{"instruction": "Create a flowchart with a Start and End node connected by an arrow.", "mermaid": "flowchart TD\n    A([Start]) --> B([End])", "action": "generate"}
+{"instruction": "Design a flowchart that includes a Start, a process labeled 'Login', and an End.", "mermaid": "flowchart TD\n    A([Start]) --> B[Login]\n    B --> C([End])", "action": "generate"}
+{"instruction": "Draw a flowchart with Start, a decision node 'Is user logged in?', and two branches: Yes → Dashboard, No → Login.", "mermaid": "flowchart TD\n    A([Start]) --> B{Is user logged in?}\n    B --> C[Dashboard]\n    B --> D[Login]", "action": "generate"}
+{"instruction": "Design a flowchart where Start connects to 'Enter Data', then a decision 'Valid?' leads to 'Save' or loops back to 'Enter Data'.", "mermaid": "flowchart TD\n    A([Start]) --> B[Enter Data]\n    B --> C{Valid?}\n    C --> D[Save]\n    C --> B", "action": "generate"}
+{"instruction": "Create a simple flowchart with Start → Task 5 → End.", "mermaid": "flowchart TD\n    A([Start]) --> B[Task 5]\n    B --> C([End])", "action": "generate"}
+{"instruction": "Create a simple flowchart with Start → Task 6 → End.", "mermaid": "flowchart TD\n    A([Start]) --> B[Task 6]\n    B --> C([End])", "action": "generate"}
+{"instruction": "Create a simple flowchart with Start → Task 7 → End.", "mermaid": "flowchart TD\n    A([Start]) --> B[Task 7]\n    B --> C([End])", "action": "generate"}
+{"instruction": "Create a simple flowchart with Start → Task 8 → End.", "mermaid": "flowchart TD\n    A([Start]) --> B[Task 8]\n    B --> C([End])", "action": "generate"}
+{"instruction": "Create a simple flowchart with Start → Task 9 → End.", "mermaid": "flowchart TD\n    A([Start]) --> B[Task 9]\n    B --> C([End])", "action": "generate"}
+{"instruction": "Draw a flowchart that starts with a Start node and ends with an End node.", "mermaid": "flowchart TD\n    A([Start]) --> B([End])", "action": "generate"}
+{"instruction": "Begin with a Start block, then connect it directly to End.", "mermaid": "flowchart TD\n    A([Start]) --> B([End])", "action": "generate"}
+{"instruction": "Create a simple diagram showing Start flowing into End.", "mermaid": "flowchart TD\n    A([Start]) --> B([End])", "action": "generate"}
+{"instruction": "Design a linear flowchart where Start leads to End.", "mermaid": "flowchart TD\n    A([Start]) --> B([End])", "action": "generate"}
+{"instruction": "Start the process with a Start shape and finish it at End.", "mermaid": "flowchart TD\n    A([Start]) --> B([End])", "action": "generate"}
+{"instruction": "Use an ellipse labeled 'Start' followed by another labeled 'End'.", "mermaid": "flowchart TD\n    A([Start]) --> B([End])", "action": "generate"}
+{"instruction": "Illustrate a process beginning at Start and terminating at End.", "mermaid": "flowchart TD\n    A([Start]) --> B([End])", "action": "generate"}
+{"instruction": "Generate a diagram with Start at the left and End at the right, connected by a line.", "mermaid": "flowchart TD\n    A([Start]) --> B([End])", "action": "generate"}
+{"instruction": "Create a flowchart with a Start node, a Process labeled 'Login', and an End node.", "mermaid": "flowchart TD\n    A([Start]) --> B[Login]\n    B --> C([End])", "action": "generate"}
+{"instruction": "Design a simple diagram: Start → Login → End.", "mermaid": "flowchart TD\n    A([Start]) --> B[Login]\n    B --> C([End])", "action": "generate"}
+{"instruction": "Construct a chart where the process begins at Start, flows through Login, and finishes at End.", "mermaid": "flowchart TD\n    A([Start]) --> B[Login]\n    B --> C([End])", "action": "generate"}
+{"instruction": "Make a flowchart showing Start connected to Login, then to End.", "mermaid": "flowchart TD\n    A([Start]) --> B[Login]\n    B --> C([End])", "action": "generate"}
+{"instruction": "Illustrate a three-step process: Start, Login, and End.", "mermaid": "flowchart TD\n    A([Start]) --> B[Login]\n    B --> C([End])", "action": "generate"}
+{"instruction": "Generate a linear diagram that begins with Start, includes Login, and ends.", "mermaid": "flowchart TD\n    A([Start]) --> B[Login]\n    B --> C([End])", "action": "generate"}
+{"instruction": "Map a flow that starts at Start, processes at Login, and exits at End.", "mermaid": "flowchart TD\n    A([Start]) --> B[Login]\n    B --> C([End])", "action": "generate"}
+{"instruction": "Produce a diagram with Start on the left, Login in the center, and End on the right.", "mermaid": "flowchart TD\n    A([Start]) --> B[Login]\n    B --> C([End])", "action": "generate"}
+{"instruction": "Develop a flow sequence from Start to Login to End.", "mermaid": "flowchart TD\n    A([Start]) --> B[Login]\n    B --> C([End])", "action": "generate"}
+{"instruction": "Show the Login process between Start and End in a flowchart.", "mermaid": "flowchart TD\n    A([Start]) --> B[Login]\n    B --> C([End])", "action": "generate"}
+{"instruction": "Design a diagram that checks validity after collecting info.", "mermaid": "flowchart TD\n    A([Start]) --> B[Collect Info]\n    B --> C{Valid?}\n    C --> D[Save]\n    C --> E[Retry]", "action": "generate"}
+{"instruction": "Draw a process starting at Start, checking if info is valid, then either saving or retrying.", "mermaid": "flowchart TD\n    A([Start]) --> B[Collect Info]\n    B --> C{Valid?}\n    C --> D[Save]\n    C --> E[Retry]", "action": "generate"}
+{"instruction": "Construct a validation flow: Start → Data Entry → Decision → Action.", "mermaid": "flowchart TD\n    A([Start]) --> B[Collect Info]\n    B --> C{Valid?}\n    C --> D[Save]\n    C --> E[Retry]", "action": "generate"}
+{"instruction": "Generate a chart for form handling with Save or Retry paths.", "mermaid": "flowchart TD\n    A([Start]) --> B[Collect Info]\n    B --> C{Valid?}\n    C --> D[Save]\n    C --> E[Retry]", "action": "generate"}
+{"instruction": "Map a data input process with a decision on validity.", "mermaid": "flowchart TD\n    A([Start]) --> B[Collect Info]\n    B --> C{Valid?}\n    C --> D[Save]\n    C --> E[Retry]", "action": "generate"}
+{"instruction": "Illustrate a branching flow based on user input validation.", "mermaid": "flowchart TD\n    A([Start]) --> B[Collect Info]\n    B --> C{Valid?}\n    C --> D[Save]\n    C --> E[Retry]", "action": "generate"}
+{"instruction": "Show a diagram with a decision after 'Collect Info'.", "mermaid": "flowchart TD\n    A([Start]) --> B[Collect Info]\n    B --> C{Valid?}\n    C --> D[Save]\n    C --> E[Retry]", "action": "generate"}
+{"instruction": "Start with data collection, then check 'Valid?', ending with Save or Retry.", "mermaid": "flowchart TD\n    A([Start]) --> B[Collect Info]\n    B --> C{Valid?}\n    C --> D[Save]\n    C --> E[Retry]", "action": "generate"}
+{"instruction": "Create a logic diagram that ends based on whether data is valid.", "mermaid": "flowchart TD\n    A([Start]) --> B[Collect Info]\n    B --> C{Valid?}\n    C --> D[Save]\n    C --> E[Retry]", "action": "generate"}
+{"instruction": "Create a flowchart: Start → Decision → Yes → Done.", "mermaid": "flowchart TD\n    A([Start]) --> B{Decision}\n    B --> C[Yes]\n    C --> D([Done])", "action": "generate"}
+{"instruction": "Design a flowchart with Start and two sequential steps before ending.", "mermaid": "flowchart TD\n    A([Start]) --> B[Prepare]\n    B --> C[Execute]\n    C --> D([End])", "action": "generate"}
+{"instruction": "Create a flowchart with Start, a Login step, and an End.", "mermaid": "flowchart TD\n    A([Start]) --> B[Login]\n    B --> C([End])", "action": "generate"}
