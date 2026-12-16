@@ -79,13 +79,16 @@ def main() -> int:
     ap.add_argument("--llm", action="store_true")
     ap.add_argument("--model", default="Qwen/Qwen2.5-0.5B-Instruct")
     ap.add_argument("--adapter")
+    ap.add_argument("--no-check", action="store_true", help="turn off the answer check (for comparison)")
     ap.add_argument("--show-failures", action="store_true")
     args = ap.parse_args()
 
     if args.llm:
         from drawio_assistant.llm_utils import HFChatModel, LLMGenerator
-        llm = LLMGenerator(HFChatModel(args.model, args.adapter), few_shot=args.adapter is None)
+        llm = LLMGenerator(HFChatModel(args.model, args.adapter), few_shot=args.adapter is None,
+                           check=not args.no_check)
         name = f"{args.model}" + (f" + LoRA ({args.adapter})" if args.adapter else " (few-shot)")
+        name += ", no answer check" if args.no_check else ", with answer check"
         generate, editor = llm.generate, llm
         from drawio_assistant.diagram_editor import FallbackEditor
         hybrid = FallbackEditor(llm)
@@ -108,6 +111,8 @@ def main() -> int:
         all_failures += [(label, *f) for f in failures]
         print(f"| {label} | {mean['n']} | {mean['valid']:.0%} | {mean['node_f1']:.2f} | {mean['edge_f1']:.2f} "
               f"| {mean['exact']:.0%} | {mean['seconds']:.2f} |")
+    if args.llm:
+        print(f"\nmodel back end: {dict(llm.stats) or 'no retries or fallbacks'}")
     if args.show_failures:
         print()
         for label, instruction, why in all_failures:
