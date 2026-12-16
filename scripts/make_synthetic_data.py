@@ -7,7 +7,8 @@ model fine-tuned on it alone learns to rewrite unfamiliar steps into familiar on
 ("Brew Coffee" -> "Connect"). This script builds varied requests and their exact answers:
 
 * generation: linear flows, decisions with two branches and loops, in several phrasings;
-* edits: a random flowchart plus an edit command, answered by the rule-based editor.
+* edits: a random flowchart plus an edit request (a command or a paraphrase of it), answered
+  by applying the command with the rule-based editor; insertions are weighted up.
 
 Every step and question label is checked against the evaluation sets (dataset test split
 and benchmark) and any overlap is dropped, so the evaluation measures step labels the model
@@ -134,46 +135,66 @@ def generation_example(rng: random.Random, steps: list[str], questions: list[str
     return text, d
 
 
+# Other ways to say each edit. Phrasings used in the benchmark ("get rid of", "take out",
+# "right after", "swap", "replace ... with", "there should be", "change the name of", "link",
+# "remove the arrow from", ...) are deliberately left out, so it still tests unseen wording.
+PARAPHRASES = {
+    "after": ["place '{x}' directly following '{a}'", "'{x}' should follow '{a}'", "insert a node '{x}' after '{a}'"],
+    "before": ["place '{x}' ahead of '{a}'", "'{x}' should precede '{a}'", "insert a node '{x}' before '{a}'"],
+    "between": ["place '{x}' in between '{a}' and '{b}'", "split the arrow from '{a}' to '{b}' with '{x}'"],
+    "append": ["append '{x}'", "add '{x}' as the last step"],
+    "remove": ["erase '{a}'", "eliminate the '{a}' node", "cut '{a}' out of the flow", "please remove '{a}'"],
+    "rename": ["relabel '{a}' as '{x}'", "'{a}' should be called '{x}'", "call '{a}' '{x}' instead"],
+    "connect": ["add an arrow from '{a}' to '{b}'", "make '{a}' lead to '{b}'"],
+    "disconnect": ["delete the arrow between '{a}' and '{b}'", "'{a}' should no longer lead to '{b}'"],
+}
+# Insertions are where the first fine-tuned model made most of its edit mistakes, so they get
+# more weight.
+OP_WEIGHTS = {"after": 3, "before": 2, "between": 3, "append": 1, "remove": 1.5, "rename": 1,
+              "connect": 1, "disconnect": 1, "shape": 0.5}
+
+
 def edit_example(rng: random.Random, steps: list[str], questions: list[str],
                  editor: RuleBasedEditor) -> tuple[str, Diagram, Diagram] | None:
+    """A random flowchart and an edit. The answer comes from applying the canonical command
+    with the rule-based editor; the request shown to the model is that command or a paraphrase."""
     _, base = generation_example(rng, steps, questions)
     labels = [n.label for n in base.nodes]
     fresh = rng.choice([s for s in steps if s not in labels])
-    a = rng.choice(labels)
+    a, b = rng.choice(labels), rng.choice(labels)
     edges = [(base.node(e.source).label, base.node(e.target).label) for e in base.edges]
-    op = rng.randrange(8)
-    if op == 0:
-        text = f"{rng.choice(['add', 'insert'])} '{fresh}' after '{a}'"
-    elif op == 1:
-        text = f"{rng.choice(['add', 'insert'])} '{fresh}' before '{a}'"
-    elif op == 2 and edges:
-        s, t = rng.choice(edges)
-        text = f"add '{fresh}' between '{s}' and '{t}'"
-    elif op == 3:
-        text = f"{rng.choice(['remove', 'delete'])} '{a}'"
-    elif op == 4:
-        text = f"rename '{a}' to '{fresh}'"
-    elif op == 5:
-        b = rng.choice(labels)
-        text = f"connect '{a}' to '{b}'" + (f" labeled '{rng.choice(LOOP_LABELS)}'" if rng.random() < 0.3 else "")
-    elif op == 6 and edges:
-        s, t = rng.choice(edges)
-        text = f"disconnect '{s}' from '{t}'"
-    else:
-        text = f"make '{a}' a {rng.choice(['decision', 'process', 'terminal'])}"
+    op = rng.choices(list(OP_WEIGHTS), list(OP_WEIGHTS.values()))[0]
+    if op in ("between", "disconnect"):
+        if not edges:
+            return None
+        a, b = rng.choice(edges)
+    canonical = {
+        "after": f"{rng.choice(['add', 'insert'])} '{fresh}' after '{a}'",
+        "before": f"{rng.choice(['add', 'insert'])} '{fresh}' before '{a}'",
+        "between": f"add '{fresh}' between '{a}' and '{b}'",
+        "append": f"add '{fresh}'",
+        "remove": f"{rng.choice(['remove', 'delete'])} '{a}'",
+        "rename": f"rename '{a}' to '{fresh}'",
+        "connect": f"connect '{a}' to '{b}'" + (f" labeled '{rng.choice(LOOP_LABELS)}'" if rng.random() < 0.3 else ""),
+        "disconnect": f"disconnect '{a}' from '{b}'",
+        "shape": f"make '{a}' a {rng.choice(['decision', 'process', 'terminal'])}",
+    }[op]
     try:
-        result, _ = editor.edit(base, text)
+        result, _ = editor.edit(base, canonical)
     except ValueError:
         return None
     if result.problems() or to_mermaid(result.renumbered()) == to_mermaid(base.renumbered()):
         return None  # invalid or no-op edit
+    text = canonical
+    if op in PARAPHRASES and "labeled" not in canonical and rng.random() < 0.5:
+        text = rng.choice(PARAPHRASES[op]).format(x=fresh, a=a, b=b)
     return text, base, result
 
 
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--generate", type=int, default=420)
-    ap.add_argument("--edit", type=int, default=240)
+    ap.add_argument("--edit", type=int, default=600)
     ap.add_argument("--seed", type=int, default=7)
     ap.add_argument("--out", default=str(ROOT / "data/synthetic/train.jsonl"))
     args = ap.parse_args()

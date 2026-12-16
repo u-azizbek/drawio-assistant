@@ -56,35 +56,43 @@ So every answer the model gives that parses is a valid, readable diagram. A raw 
 
 ## Results
 
-`python scripts/evaluate.py [--llm] [--adapter DIR]` scores every back end on the same three sets. Scores compare node labels and connections, case-insensitively.
+`python scripts/evaluate.py [--llm] [--adapter DIR] [--no-check]` scores a back end on the hand-written benchmark: **100 generation requests and 100 edits** ([`data/benchmark/`](data/benchmark)). A result counts as **exact** when both the steps and the connections are right (labels compared case-insensitively). Measured on a laptop CPU (Intel, 8 cores):
 
-Each cell shows **exact match** (nodes and connections both right), with edge F1 in brackets. Measured on a laptop CPU (Intel, 8 cores):
+| back end | generation (100) | edits, model only (100) | edits, rules first (100) | time / request |
+|---|---|---|---|---|
+| rule-based | 47% | – | 87% | < 1 ms |
+| Qwen2.5-0.5B, few-shot (original 30-item set) | 40% | 10% | – | 9–19 s |
+| LoRA v1: 660 synthetic examples | 87% | 33% | 91% | ~5 s |
+| LoRA v1 + answer check | **88%** | 33% | 91% | ~5 s |
+| LoRA v2: 1,020 examples, edit-heavy | 80% | **49%** | 93% | ~5 s |
+| LoRA v2 + answer check (current recipe) | 84% | **49%** | **93%** | ~5 s |
 
-| back end | dataset test split (6) | benchmark: generate (20) | benchmark: edit (10) | valid output | time / request |
-|---|---|---|---|---|---|
-| rule-based | 83% (0.83) | 90% (0.94) | 90% (0.90) | 100% / 90% on edits | < 1 ms |
-| Qwen2.5-0.5B-Instruct, few-shot | 0% (0.13) | 40% (0.51) | 10% (0.50) | 67–90% | 9–19 s |
-| **Qwen2.5-0.5B + LoRA** (this repo) | 50% (0.60) | **95% (0.95)** | 40% (0.78) | **100%** | ~5 s |
-| LoRA model + rules-first editing (`--llm` default) | | | **90% (0.98)** | 100% | 0.4 s |
+"Rules first" is what `--llm` does for edits: exact commands go to the rule editor, and only requests it can't parse go to the model.
 
 What the numbers show:
-- **Fine-tuning matters more than prompting.** The untuned model often ignores the format or invents steps. After LoRA training every answer is a valid diagram, and generation goes from 40% to 95% exact.
-- **Varied training data matters more than the dataset.** A first adapter trained only on the 39 dataset examples reached 35% on the benchmark. It had memorised the dataset's few labels ("Brew Coffee" came out as "Connect"). Adding 660 synthetic examples fixed that (see below).
-- **Rules and the model complement each other.** For exact commands like `add 'X' after 'Y'` the rule editor is exact and instant. The model handles requests the rules can't parse. With `--llm`, edits go to the rules first and fall back to the model.
+- **Small test sets mislead.** On the original 20 generation requests the rules scored 90%. On 100 varied requests they score 47%, because any wording they weren't written for defeats them. The fine-tuned model generalises: 87–88% on the same 100.
+- **Fine-tuning matters more than prompting.** The untuned model often ignores the format or invents steps. After LoRA training nearly every answer is a valid diagram.
+- **Varied training data matters more than the dataset.** An adapter trained only on the 39 dataset examples memorised the dataset's few labels ("Brew Coffee" came out as "Connect"). Synthetic examples with 130 everyday step names fixed that.
+- **The answer check helps (+4 points on v2, +1 on v1).** It reads the step names a request states explicitly (quoted names and arrow chains) and checks the diagram contains them. If any are missing, the model gets one retry that names them. If they're still missing, the rule-based answer is used, but only when it contains them all. On v2 it fired 6 times across the 106 generation requests (benchmark plus dataset split), and the rules answer was used each time.
+- **Training mix is a trade-off.** v2 adds insertion-heavy edit examples and paraphrased edit requests. Model-only edits rise from 33% to 49%, but generation drops from 87% to 80%: the mix tilted from 420 generation / 240 edit examples to 420 / 600. Rebalancing (more generation examples) is the obvious next experiment.
 
-**About the data.** The original dataset has 165 rows but only 45 distinct (instruction, diagram) pairs once duplicates are removed (most rows differ only in coordinates), plus 5 invalid samples. Its 6-item test split is far too small to measure much. That is why there is also a hand-written benchmark: 20 generation requests and 10 edits, in varied domains and wording ([`data/benchmark/`](data/benchmark)).
+**About the data.** The original dataset has 165 rows but only 45 distinct (instruction, diagram) pairs once duplicates are removed (most rows differ only in coordinates), plus 5 invalid samples. Its 6-item test split is too small to measure much, so results above use the benchmark.
 
-**Synthetic training data.** [`scripts/make_synthetic_data.py`](scripts/make_synthetic_data.py) produces 420 generation and 240 edit examples:
-- labels come from 130 everyday steps and questions in many domains;
-- requests use several phrasings: arrow chains, "from A to B", lists, decisions with branches, and loops;
-- edit answers are computed by the rule-based editor.
+**The benchmark** ([`build_benchmark.py`](data/benchmark/build_benchmark.py)) has hand-written requests and hand-written expected answers, not answers computed by the assistant.
+- Generation: 100 requests across many domains and wordings: arrow chains, numbered lists, prose ("after Start comes …"), questions, lowercase, branches and loops.
+- Edits: 100 requests on 9 base diagrams, including wordings the rule editor can't parse ("get rid of", "take out", "swap the order of", "remove both …", "there should be …").
 
-Any step or question label that appears in an evaluation set is removed. Only the generic terminal names (Start, End, Begin, Finish, Done) are shared.
+**Synthetic training data.** [`scripts/make_synthetic_data.py`](scripts/make_synthetic_data.py) produces 420 generation and 600 edit examples:
+- labels come from 130 everyday step and question names;
+- edit answers are computed by applying a canonical command with the rule-based editor;
+- half of the edit requests are reworded ("place 'X' directly following 'Y'", "erase 'Y'", …).
 
-**Caveats.**
-- The rule-based generator was written while reading the dataset instructions, so its dataset score is optimistic.
-- The benchmark was written afterwards and was not used for tuning. Its phrasings resemble the dataset's, and so do the synthetic templates. So the benchmark tests unseen *labels and domains* more than unseen *phrasing*.
-- The one rule-editor benchmark failure ("delete the Login step") is deliberately left unfixed, to keep the benchmark clean.
+**Keeping the benchmark honest.**
+- No step or question name in the benchmark appears in the synthetic training data; only generic terminals (Start, End, Begin, Finish, Done) are shared. (A few original-benchmark names such as 'Login' and 'Valid?' also occur in the original dataset.)
+- No edit wording used in the benchmark appears in the training paraphrases. The generator removes overlapping names, and a test fails if a benchmark wording shows up in the training data.
+- The one rule-editor failure on the original set ("delete the Login step") is deliberately left unfixed.
+- Failures found while reading v2's benchmark results are reported under *Limitations*, not fixed, so they stay a fair test. Examples: a step duplicated, or a long name shortened.
+- Caveat: the answer check's name extraction was sanity-checked for false alarms against the *expected* answers of all requests, benchmark included. It never sees model outputs there. It flags 1 of 565 correct answers.
 
 ## Quick start
 
@@ -93,7 +101,7 @@ git clone https://github.com/u-azizbek/drawio-assistant.git
 cd drawio-assistant
 python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev,ui]"            # rule-based back end: no ML dependencies
-pytest -q                             # 45 tests, incl. a headless run of the Streamlit app
+pytest -q                             # 48 tests, incl. a headless run of the Streamlit app
 streamlit run ui/app_streamlit.py     # chat UI with .drawio download
 ```
 
@@ -102,8 +110,8 @@ Language-model back end and fine-tuning:
 ```bash
 pip install -e ".[llm]"
 python scripts/preprocess_data.py                      # clean, dedupe, convert to Mermaid, split
-python scripts/make_synthetic_data.py                  # 660 varied generation + edit examples
-python scripts/finetune_llm.py                         # LoRA on Qwen2.5-0.5B-Instruct, ~45 min on a laptop CPU
+python scripts/make_synthetic_data.py                  # 1,020 varied generation + edit examples
+python scripts/finetune_llm.py                         # LoRA on Qwen2.5-0.5B-Instruct, ~55 min on a laptop CPU
 python scripts/evaluate.py --llm --adapter outputs/lora-qwen2.5-0.5b
 drawio-assistant generate "Start → Load Data → Train Model → End" --llm --adapter outputs/lora-qwen2.5-0.5b
 ```
@@ -129,8 +137,9 @@ With `--llm`, a request the rules can't parse ("merge the two error steps") is s
 
 - Flowcharts only: no swimlanes, containers or other diagram types yet.
 - The rule-based back end needs the steps to be named in the request. Vague requests ("a diagram that checks validity after collecting info") fall back to Start → End.
-- The fine-tuned model is still weak at free-form edits (40% exact on its own), so the rules handle exact commands. More real edit examples would help most.
-- The adapter is not published; `scripts/finetune_llm.py` reproduces it (seeded) in about 45 minutes on a CPU.
+- On its own, the fine-tuned model gets only half of edits exactly right (49%), so the rules handle exact commands. Multi-step edits ("remove both …", "swap …") fail with both back ends.
+- Error types seen in v2's benchmark failures: a step written twice, a long name shortened ("Show Balance" → "Balance"), and a malformed Mermaid line.
+- The adapter is not published; `scripts/finetune_llm.py` reproduces it (seeded) in about 55 minutes on a CPU.
 
 ## Project structure
 
@@ -142,7 +151,7 @@ configs/model_config.yaml LoRA settings and training files
 data/raw/                original instruction → XML dataset
 data/processed/          cleaned train / test split (Mermaid targets)
 data/synthetic/          generated training examples (scripts/make_synthetic_data.py)
-data/benchmark/          hand-written generation and edit benchmark
+data/benchmark/          hand-written benchmark: 100 generation + 100 edit requests (build_benchmark.py)
 tests/                   pytest suite
 notebooks/               first TinyLlama experiment
 ```

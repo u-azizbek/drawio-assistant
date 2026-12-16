@@ -169,3 +169,40 @@ def test_fallback_editor_uses_rules_first_and_model_for_free_form():
     assert editor.edit(base, "rename 'Pack' to 'Wrap'")[0].find("Wrap") and not fake.calls
     diagram, _ = editor.edit(base, "skip the packing")
     assert len(fake.calls) == 1 and diagram.find("Pack") is None
+
+
+def test_mentioned_labels_reads_quotes_and_arrow_chains_only():
+    from drawio_assistant.llm_utils import mentioned_labels
+    assert mentioned_labels("Create a flowchart: Start → Pack Box → Ready? → Ship or Wait (no).") == \
+        ["Start", "Pack Box", "Ready?", "Ship", "Wait"]
+    assert mentioned_labels("Can you draw Start → Take Photo → End?") == ["Start", "Take Photo", "End"]
+    assert mentioned_labels("a decision 'Valid?', yes → Save, no → Retry") == ["Valid?", "Save", "Retry"]
+    assert mentioned_labels("Illustrate a process: Start, Sign Up, and End.") == []   # plain prose: no check
+
+
+def test_answer_check_retries_then_falls_back_to_rules():
+    wrong = "flowchart TD\n    A([Start]) --> B[Connect]\n    B --> C([End])"
+    fake = FakeChatModel([wrong, wrong])
+    llm = LLMGenerator(fake, few_shot=False)
+    d = llm.generate("Create a flowchart: Start → Brew Coffee → End.")
+    assert [n.label for n in d.nodes] == ["Start", "Brew Coffee", "End"]
+    assert "Brew Coffee" in fake.calls[1][-1]["content"]
+    assert llm.stats == {"check_retries": 1, "rule_fallbacks": 1}
+    fixed = FakeChatModel([wrong, "flowchart TD\n    A([Start]) --> B[Brew Coffee]\n    B --> C([End])"])
+    llm = LLMGenerator(fixed, few_shot=False)
+    assert llm.generate("Create a flowchart: Start → Brew Coffee → End.").find("Brew Coffee")
+    assert llm.stats == {"check_retries": 1}
+    unchecked = LLMGenerator(FakeChatModel([wrong]), few_shot=False, check=False)
+    assert unchecked.generate("Create a flowchart: Start → Brew Coffee → End.").find("Connect")
+
+
+def test_training_data_never_uses_benchmark_edit_wordings():
+    """The benchmark measures unseen wording, so these phrasings must stay out of training."""
+    wordings = ["get rid of", "take out", "right after", "swap", "replace", "there should be", "change the name",
+                "link ", "remove the arrow", "as the first step", "remove both", "drop "]
+    rows = [json.loads(line) for line in (ROOT / "data/synthetic/train.jsonl").read_text().splitlines()]
+    requests = [r["instruction"].lower() for r in rows if r["action"] == "edit"]
+    bench = (ROOT / "data/benchmark/edit.jsonl").read_text().lower()
+    for w in wordings:
+        assert w in bench, w
+        assert not any(w in request for request in requests), w
